@@ -2,7 +2,7 @@
 import PackageDescription
 
 let package = Package(
-  name: "HyloPackage",
+  name: "Hylo",
   products: [
     .executable(name: "App", targets: ["App"])
   ],

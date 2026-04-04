@@ -8,6 +8,6 @@ let package = Package(
   ],
   targets: [
     .executableTarget(name: "App"),
-    .testTarget(name: "HyloPackageTests", dependencies: ["App"])
+    .testTarget(name: "SmokeTests", dependencies: ["App"])
   ]
 )

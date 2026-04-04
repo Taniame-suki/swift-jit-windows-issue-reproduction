@@ -1,0 +1,68 @@
+name: Build and Test
+on:
+  push:
+    paths-ignore:
+      - "**.md"
+      - "LICENSE"
+      - ".gitignore"
+      - ".editorconfig"
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        # Note: all combinations of the following will be run independently
+        os: [macos-15, ubuntu-24.04, windows-2025]
+        swift: ["6.2"]
+        config: [release, debug]
+
+        include:
+          # Disable exporting code coverage by default.
+          - export-coverage: false
+
+          # Enable exporting code coverage in a single configuration.
+          - os: "ubuntu-24.04"
+            swift: "6.2"
+            config: debug
+            export-coverage: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Swift ${{ matrix.swift }} on ${{ matrix.os }}
+        uses: SwiftyLab/setup-swift@latest
+        with:
+          swift-version: ${{ matrix.swift }}
+
+      - uses: compnerd/gha-setup-vsdevenv@main
+          # Note that there was an issue previously with the Windows SDK that seems to have been
+          # that would crash CI. More information at:
+          # https://forums.swift.org/t/swiftpm-plugin-doesnt-work-with-the-latest-visual-studio-version/78183/14
+
+      - name: Verify swift version
+        run: swift --version && swift --version | grep -q ${{ matrix.swift }}
+        shell: bash
+
+      - name: Run Swift script without imports
+        run: swift no_foundation.swift
+        shell: bash
+
+      - name: Run Swift script importing Foundation
+        run: swift generator.swift
+        shell: bash
+
+      - name: Build and test for ${{ matrix.swift }} on ${{ matrix.os }} in ${{ matrix.config }} mode
+        run: swift test -c ${{ matrix.config }} --verbose ${{ matrix.export-coverage && '--enable-code-coverage' || '' }}
+
+      - name: Export code coverage
+        if: ${{ matrix.export-coverage }}
+        run: llvm-cov export $(swift build --show-bin-path)/HyloPackageTests.xctest  --format="lcov" --instr-profile $(swift build --show-bin-path)/codecov/default.profdata > info.lcov
+
+      - name: Upload coverage report to Codecov
+        if: ${{ matrix.export-coverage }}
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+    runs-on: ${{ matrix.os }}

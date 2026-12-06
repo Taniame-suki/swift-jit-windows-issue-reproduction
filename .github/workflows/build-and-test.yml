@@ -6,6 +6,7 @@ on:
       - "LICENSE"
       - ".gitignore"
       - ".editorconfig"
+  workflow_dispatch:
 
 jobs:
   test:
